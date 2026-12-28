@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, pace, status with context %}
+{% block title %}Tours · TourCost Pro{% endblock %}
+{% block bar_title %}Tours{% endblock %}
+{% block content %}
+{% set filtered = q or status_filter != 'all' %}
+<div class="page-head">
+    <h1>Tours</h1>
+    <button type="button" class="btn btn-quiet only-wide" data-bs-toggle="modal" data-bs-target="#addExpenseModal">{{ icon('plus') }}Add expense</button>
+</div>
+
+{% if featured %}
+{% set tour, costs, insights = featured['tour'], featured['costs'], featured['insights'] %}
+<section class="feature" aria-label="{{ 'Current tour' if insights['status'] == 'active' else 'Next tour' }}">
+    <div class="feature-copy">
+        <p class="feature-when">{% if insights['status'] == 'active' %}Day {{ insights['days_gone'] }} of {{ insights['duration_days'] }}{% else %}{{ insights['timing_label'] }}{% endif %}</p>
+        <h2><a href="{{ url_for('view_tour', tour_id=tour['id']) }}">{{ tour['title'] }}</a></h2>
+        <p>{{ tour['destination'] }}, {{ date_range(tour['start_date'], tour['end_date']) }}</p>
+    </div>
+    <div class="feature-money">
+        <div class="feature-line"><strong>{{ costs['grand_total']|taka(0) }}</strong><span>{% if insights['budget_limit'] > 0 %}of {{ insights['budget_limit']|taka(0) }} spent{% else %}spent so far{% endif %}</span></div>
+        {% if insights['budget_limit'] > 0 %}{{ pace(insights) }}
+        <p>{% if insights['over_budget'] %}{{ (-insights['budget_remaining'])|taka(0) }} over budget{% elif insights['daily_allowance'] %}{{ insights['daily_allowance']|taka(0) }} a day left for the group{% else %}Budget fully used{% endif %}</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+<dl class="figures">
+    <div><dt>{% if filtered %}Spent on these tours{% else %}Spent on all tours{% endif %}</dt><dd>{{ total_budget|taka(0) }}</dd></div>
+    <div><dt>Still to collect</dt><dd>{{ total_outstanding|taka(0) }}</dd></div>
+    <div><dt><a href="{{ url_for('personal_expenses') }}">My spending this month</a></dt><dd>{{ personal_month_total|taka(0) }}</dd></div>
+</dl>
+
+<form class="toolbar" method="get" role="search">
+    <div class="search-field">
+        {{ icon('search') }}<label class="visually-hidden" for="tourSearch">Search tours</label>
+        <input class="form-control" type="search" id="tourSearch" name="q" value="{{ q }}" placeholder="Search tour, place, or traveller" enterkeyhint="search">
+    </div>
+    <div class="segments" role="group" aria-label="Trip status">
+        {% for value, label in (('all', 'All'), ('active', 'Now'), ('upcoming', 'Upcoming'), ('completed', 'Completed')) %}
+        <a href="{{ url_for('dashboard', q=q or none, status=value, sort=sort) }}" {% if status_filter == value %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </div>
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <label class="visually-hidden" for="sortTours">Sort tours</label>
+    <select class="form-select" id="sortTours" name="sort" data-autosubmit>
+        {% for value, label in (('newest', 'Newest added'), ('soonest', 'Travel date'), ('cost_high', 'Highest cost'), ('cost_low', 'Lowest cost'), ('title', 'Title A–Z')) %}
+        <option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <noscript><button class="btn btn-quiet" type="submit">Apply</button></noscript>
+</form>
+
+{% if tour_items %}
+<ul class="tour-list">
+    {% for item in tour_items %}
+    {% set tour, costs, insights = item['tour'], item['costs'], item['insights'] %}
+    {% set names = get_traveller_names(tour) %}
+    <li class="tour-card">
+        <div class="tour-card-head">
+            <h3><a href="{{ url_for('view_tour', tour_id=tour['id']) }}">{{ tour['title'] }}</a></h3>
+            {{ status(insights) }}
+        </div>
+        <p class="tour-card-where">{{ tour['destination'] }}<br>{{ date_range(tour['start_date'], tour['end_date']) }}</p>
+        <p class="tour-card-who">{% if names %}{{ names[:2]|join(', ') }}{% if names|length > 2 %} and {{ names|length - 2 }} more{% endif %}{% else %}{{ tour['travelers'] }} traveller{{ '' if tour['travelers'] == 1 else 's' }}{% endif %}</p>
+        <div class="tour-card-money">
+            <strong>{{ costs['grand_total']|taka(0) }}</strong><span>{{ costs['per_person']|taka(0) }} each</span>
+        </div>
+        {% if insights['budget_limit'] > 0 %}
+        {{ pace(insights) }}
+        <p class="tour-card-budget"><span>{{ '{:.0f}'.format(insights['budget_percent']) }}% of {{ insights['budget_limit']|taka(0) }}</span><span class="{{ 'is-bad' if insights['over_budget'] }}">{% if insights['over_budget'] %}{{ (-insights['budget_remaining'])|taka(0) }} over{% else %}{{ insights['budget_remaining']|taka(0) }} left{% endif %}</span></p>
+        {% else %}
+        <p class="tour-card-budget"><span>No budget set</span></p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% elif filtered %}
+<div class="empty"><h2>No tours match</h2><p>Try another word or status.</p><a class="btn btn-quiet" href="{{ url_for('dashboard') }}">Show all tours</a></div>
+{% else %}
+<div class="empty"><h2>No tours yet</h2><p>Create a tour with its dates and travellers, then add what the group spends.</p><a class="btn btn-go" href="{{ url_for('new_tour') }}">{{ icon('plus') }}New tour</a></div>
+{% endif %}
+<a class="btn btn-quiet only-narrow block" href="{{ url_for('new_tour') }}">{{ icon('plus') }}New tour</a>
+{% endblock %}

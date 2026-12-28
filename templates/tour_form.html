@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, csrf with context %}
+{% block title %}{{ mode }} tour · TourCost Pro{% endblock %}
+{% block bar_start %}<a class="icon-btn" href="{{ url_for('view_tour', tour_id=tour['id']) if mode == 'Edit' else url_for('dashboard') }}" aria-label="Back">{{ icon('back') }}</a>{% endblock %}
+{% block bar_title %}{{ 'New tour' if mode == 'Create' else 'Edit tour' }}{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head"><h1>{{ 'New tour' if mode == 'Create' else 'Edit tour' }}</h1></div>
+<form method="post" id="tourForm">{{ csrf() }}
+    <section class="panel fields">
+        <h2>Trip</h2>
+        <div><label class="form-label" for="tourTitle">Tour title</label><input class="form-control" id="tourTitle" name="title" required maxlength="120" value="{{ tour['title'] if tour else '' }}" placeholder="e.g. Cox's Bazar Weekend"></div>
+        <div><label class="form-label" for="destination">Destination</label><input class="form-control" id="destination" name="destination" required maxlength="120" value="{{ tour['destination'] if tour else '' }}" placeholder="e.g. Cox's Bazar, Bangladesh"></div>
+        <div class="two-up">
+            <div><label class="form-label" for="startDate">Start date</label><input type="date" class="form-control" id="startDate" name="start_date" required value="{{ tour['start_date'] if tour else '' }}"></div>
+            <div><label class="form-label" for="endDate">End date</label><input type="date" class="form-control" id="endDate" name="end_date" required value="{{ tour['end_date'] if tour else '' }}"></div>
+        </div>
+    </section>
+    <section class="panel fields">
+        <h2>Travellers</h2>
+        <div><label class="form-label" for="travelers">How many people share the cost</label>
+            <div class="stepper"><button type="button" class="icon-btn" data-step="-1" aria-label="One fewer traveller"><span aria-hidden="true">−</span></button><input type="number" min="1" max="10000" inputmode="numeric" class="form-control" id="travelers" name="travelers" required value="{{ tour['travelers'] if tour else 1 }}"><button type="button" class="icon-btn" data-step="1" aria-label="One more traveller">{{ icon('plus') }}</button></div></div>
+        <div class="two-up" id="travellerNameFields"></div>
+    </section>
+    <section class="panel fields">
+        <h2>Budget and notes</h2>
+        <div><label class="form-label" for="budgetLimit">Group budget <span class="optional">Optional</span></label><div class="money-input"><span aria-hidden="true">&#2547;</span><input type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" class="form-control" id="budgetLimit" name="budget_limit" value="{{ '{:.2f}'.format(tour['budget_limit']) if tour and tour['budget_limit'] else '' }}" placeholder="0.00"></div><p class="hint">Shows how much is left and warns you when spending gets close.</p></div>
+        <div><label class="form-label" for="tourNotes">Notes <span class="optional">Optional</span></label><textarea class="form-control" id="tourNotes" rows="4" name="notes" maxlength="1000" placeholder="Hotel, meeting point, reminders">{{ tour['notes'] if tour else '' }}</textarea></div>
+        <dl class="preview" aria-live="polite"><div><dt>Length</dt><dd id="tripDuration"></dd></div><div><dt>Budget each</dt><dd id="tripBudget"></dd></div></dl>
+    </section>
+    <div class="form-actions"><a class="btn btn-quiet" href="{{ url_for('view_tour', tour_id=tour['id']) if mode == 'Edit' else url_for('dashboard') }}">Cancel</a><button class="btn btn-go" type="submit">{{ 'Create tour' if mode == 'Create' else 'Save changes' }}</button></div>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const startDate = document.getElementById('startDate');
+const endDate = document.getElementById('endDate');
+const budgetLimit = document.getElementById('budgetLimit');
+const travelers = document.getElementById('travelers');
+const travellerNameFields = document.getElementById('travellerNameFields');
+const tripDuration = document.getElementById('tripDuration');
+const tripBudget = document.getElementById('tripBudget');
+const initialTravellerNames = {{ (get_traveller_names(tour) if tour else [])|tojson }};
+function syncTravellerNameFields(initialNames = null) {
+    const names = initialNames || Array.from(travellerNameFields.querySelectorAll('input')).map(input => input.value);
+    const count = Math.max(1, Math.min(Number(travelers.value) || 1, Number(travelers.max) || 10000));
+    travellerNameFields.replaceChildren();
+    for (let index = 0; index < count; index += 1) {
+        const column = document.createElement('div');
+                const label = document.createElement('label');
+        label.className = 'form-label';
+        label.htmlFor = `travellerName${index + 1}`;
+        label.textContent = `Traveller ${index + 1}`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'form-control';
+        input.id = label.htmlFor;
+        input.name = 'traveller_names';
+        input.required = true;
+        input.maxLength = 120;
+        input.autocomplete = 'name';
+        input.placeholder = `Name of traveller ${index + 1}`;
+        input.value = names[index] || '';
+        column.append(label, input);
+        travellerNameFields.append(column);
+    }
+}
+function syncEndDate() {
+    endDate.min = startDate.value;
+    if (endDate.value && endDate.value < startDate.value) endDate.value = startDate.value;
+}
+function updateTripPreview() {
+    if (startDate.value && endDate.value) {
+        const days = Math.round((new Date(endDate.value + 'T00:00:00') - new Date(startDate.value + 'T00:00:00')) / 86400000) + 1;
+        tripDuration.textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
+    } else {
+        tripDuration.textContent = 'Choose dates';
+    }
+    const target = Number(budgetLimit.value || 0);
+    const people = Math.max(Number(travelers.value) || 1, 1);
+    tripBudget.textContent = target > 0 ? `৳${(target / people).toLocaleString(undefined, {maximumFractionDigits: 0})}` : 'No budget set';
+}
+startDate.addEventListener('change', () => { syncEndDate(); updateTripPreview(); });
+endDate.addEventListener('change', updateTripPreview);
+budgetLimit.addEventListener('input', updateTripPreview);
+travelers.addEventListener('input', () => { syncTravellerNameFields(); updateTripPreview(); });
+document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => {
+    travelers.value = Math.max(1, Math.min((Number(travelers.value) || 1) + Number(button.dataset.step), Number(travelers.max)));
+    travelers.dispatchEvent(new Event('input'));
+}));
+syncTravellerNameFields(initialTravellerNames);
+syncEndDate();
+updateTripPreview();
+</script>
+{% endblock %}

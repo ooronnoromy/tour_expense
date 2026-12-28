@@ -1,0 +1,14 @@
+{% from '_macros.html' import money_field, notes_field with context %}
+{# `prefix` keeps ids unique because this partial is used in two sheets. #}
+<div class="amount-hero">{{ money_field(prefix ~ 'Amount') }}</div>
+<div>
+    <label class="form-label" for="{{ prefix }}Category">Category</label>
+    <div class="chips" data-chips-for="{{ prefix }}Category">{% for category in PERSONAL_CATEGORIES %}<button type="button" class="chip" data-value="{{ category }}">{{ category }}</button>{% endfor %}</div>
+    <input class="form-control" id="{{ prefix }}Category" name="category" maxlength="60" placeholder="Pick one above or type your own" autocomplete="off" required>
+</div>
+<div class="two-up">
+    <div><label class="form-label" for="{{ prefix }}Date">Date</label><input class="form-control" id="{{ prefix }}Date" type="date" name="expense_date" value="{{ today_iso }}" required></div>
+    <div><label class="form-label" for="{{ prefix }}Method">Paid with</label><select class="form-select" id="{{ prefix }}Method" name="payment_method" required>{% for method in PAYMENT_METHODS %}<option value="{{ method }}">{{ method }}</option>{% endfor %}</select></div>
+</div>
+<div><label class="form-label" for="{{ prefix }}Tour">Linked tour <span class="optional">Optional</span></label><select class="form-select" id="{{ prefix }}Tour" name="tour_id"><option value="">Do not link to a tour</option>{% for tour in tours %}<option value="{{ tour['id'] }}">{{ tour['title'] }}</option>{% endfor %}</select><p class="hint">For your reference only. It never changes the tour total.</p></div>
+{{ notes_field(prefix ~ 'Notes', 'What was this for?') }}

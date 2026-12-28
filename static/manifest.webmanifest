@@ -1,0 +1,28 @@
+{
+  "name": "TourCost Pro",
+  "short_name": "TourCost",
+  "description": "Shared tour budgets, expenses, and settlements.",
+  "id": "/",
+  "lang": "en",
+  "categories": ["finance", "travel"],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e5e8ce",
+  "theme_color": "#e5e8ce",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/static/icons/screen-phone.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Your tours and budget pace" },
+    { "src": "/static/icons/screen-phone-settle.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Who has paid and who still owes" },
+    { "src": "/static/icons/screen-wide.webp", "sizes": "1360x850", "type": "image/webp", "form_factor": "wide", "label": "Your tours and budget pace" },
+    { "src": "/static/icons/screen-wide-tour.webp", "sizes": "1360x850", "type": "image/webp", "form_factor": "wide", "label": "One tour in detail" }
+  ],
+  "shortcuts": [
+    { "name": "New tour", "url": "/tour/new" },
+    { "name": "Personal expenses", "url": "/personal-expenses" }
+  ]
+}
